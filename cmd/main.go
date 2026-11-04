@@ -6,6 +6,7 @@ import (
 
 	"github.com/OlegLaban/billAI-Category-service/internal/broker"
 	"github.com/OlegLaban/billAI-Category-service/internal/config"
+	"github.com/OlegLaban/billAI-Category-service/internal/queue"
 	"github.com/OlegLaban/billAI-Category-service/internal/server"
 	"github.com/OlegLaban/billAI-Category-service/internal/service"
 	"github.com/OlegLaban/billAI-Category-service/internal/storage/postgres"
@@ -32,6 +33,11 @@ func main() {
 		err = broker.SubscribeUserCreated(context.Background(), categoryService.HandleUserCreated)
 		if err != nil {
 			log.Fatal(err)
+		}
+	}()
+	go func() {
+		if err := queue.NewConsumer(broker, categoryService).Run(context.Background()); err != nil {
+			log.Fatalf("category queue consumer stopped: %v", err)
 		}
 	}()
 	server := server.NewServer(categoryService, cfg.HttpPort)

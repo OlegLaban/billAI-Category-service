@@ -5,12 +5,18 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 )
 
-const UserCreatedChannel = "user-created"
+const (
+	UserCreatedChannel = "user-created"
+	CategoryQueue      = "billai:category"
+	ResultPrefix       = "billai:result:"
+	resultTTL          = 10 * time.Minute
+)
 
 type UserCreatedEvent struct {
 	UserID uuid.UUID `json:"user_id"`
@@ -52,6 +58,21 @@ func (b *RedisBroker) SubscribeUserCreated(ctx context.Context, handler func(con
 			}
 		}
 	}
+}
+
+func (b *RedisBroker) Dequeue(ctx context.Context) ([]byte, error) {
+	res, err := b.client.BLPop(ctx, 0, CategoryQueue).Result()
+	if err != nil {
+		return nil, fmt.Errorf("failed to read category queue: %w", err)
+	}
+	return []byte(res[1]), nil
+}
+
+func (b *RedisBroker) SaveResult(ctx context.Context, id string, payload []byte) error {
+	if err := b.client.Set(ctx, ResultPrefix+id, payload, resultTTL).Err(); err != nil {
+		return fmt.Errorf("failed to save result: %w", err)
+	}
+	return nil
 }
 
 func (b *RedisBroker) Close() error {
