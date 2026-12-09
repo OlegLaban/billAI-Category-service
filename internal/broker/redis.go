@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 
+	logger "github.com/clhupep/simple-logger"
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 )
@@ -18,16 +18,17 @@ type UserCreatedEvent struct {
 
 type RedisBroker struct {
 	client *redis.Client
+	logger *logger.Logger
 }
 
-func NewRedisBroker(addr string) (*RedisBroker, error) {
+func NewRedisBroker(addr string, l *logger.Logger) (*RedisBroker, error) {
 	client := redis.NewClient(&redis.Options{
 		Addr: addr,
 	})
 	if err := client.Ping(context.Background()).Err(); err != nil {
 		return nil, fmt.Errorf("failed to connect to redis: %w", err)
 	}
-	return &RedisBroker{client: client}, nil
+	return &RedisBroker{client: client, logger: l}, nil
 }
 
 func (b *RedisBroker) SubscribeUserCreated(ctx context.Context, handler func(context.Context, uuid.UUID) error) error {
@@ -44,11 +45,11 @@ func (b *RedisBroker) SubscribeUserCreated(ctx context.Context, handler func(con
 		case msg := <-ch:
 			var event UserCreatedEvent
 			if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {
-				log.Printf("failed to unmarshal event: %v", err)
+				b.logger.Error("failed to unmarshal event", err)
 				continue
 			}
 			if err := handler(ctx, event.UserID); err != nil {
-				log.Printf("failed to handle user created event: %v", err)
+				b.logger.Error("failed to handle user created event", err)
 			}
 		}
 	}

@@ -3,12 +3,12 @@ package handler
 import (
 	"encoding/json"
 	"errors"
-	"log"
 	"net/http"
 
 	internalerrors "github.com/OlegLaban/billAI-Category-service/internal/internal_errors"
 	"github.com/OlegLaban/billAI-Category-service/internal/models"
 	"github.com/OlegLaban/billAI-Category-service/internal/service"
+	logger "github.com/clhupep/simple-logger"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
@@ -19,37 +19,35 @@ type ErrorResponse struct {
 
 type Handler struct {
 	service *service.CategoryService
+	logger  *logger.Logger
 }
 
-func NewHandler(cs *service.CategoryService) *Handler {
+func NewHandler(cs *service.CategoryService, l *logger.Logger) *Handler {
 	return &Handler{
 		service: cs,
+		logger:  l,
 	}
 }
 
-func (h *Handler) RegisterRoute() chi.Router {
-	r := chi.NewRouter()
-
+func (h *Handler) RegisterRoute(r chi.Router) {
 	r.Get("/load", h.LoadBaseCategories)
-
-	return r
 }
 
 func (h *Handler) LoadBaseCategories(w http.ResponseWriter, r *http.Request) {
 	userID, err := uuid.Parse(r.Header.Get("X-UserID"))
 	if err != nil {
-		log.Printf("error to parse id: %v", err)
+		h.logger.Info("error to parse id: %v", err)
 		writeJson(w, http.StatusBadRequest, ErrorResponse{Error: "Invalid user ID format in header"})
 		return
 	}
 	categories, err := h.service.GetUserCategories(r.Context(), userID)
 	if err != nil {
 		if errors.Is(err, internalerrors.ErrorUserNotFound) {
-			log.Printf("user not found")
+			h.logger.Info("user not found")
 			writeJson(w, http.StatusBadRequest, ErrorResponse{Error: "User not found"})
 			return
 		}
-		log.Printf("error in service: %v", err)
+		h.logger.Error("error in service: %v", err)
 		writeJson(w, http.StatusInternalServerError, ErrorResponse{Error: "Server error"})
 		return
 	}
