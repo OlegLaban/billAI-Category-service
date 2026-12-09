@@ -14,8 +14,11 @@ require (
 	github.com/redis/go-redis/v9 v9.23.0
 )
 
+require github.com/clhupep/simple-logger v0.0.0-20261208221647-c65e211782c2 // indirect
+
 require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
+	github.com/go-chi/chi v1.5.5
 	go.uber.org/atomic v1.12.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
 )

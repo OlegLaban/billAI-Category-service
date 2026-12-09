@@ -3,33 +3,28 @@ package server
 import (
 	"context"
 	"fmt"
-	"log"
 	"net/http"
 
-	"github.com/OlegLaban/billAI-Category-service/internal/handler"
-	"github.com/OlegLaban/billAI-Category-service/internal/service"
-	"github.com/go-chi/chi/v5"
+	logger "github.com/clhupep/simple-logger"
 )
 
 type Server struct {
 	server *http.Server
+	logger *logger.Logger
 }
 
-func NewServer(cs *service.CategoryService, port string) *Server {
-	r := chi.NewRouter()
-	categoryHandler := handler.NewHandler(cs)
-
-	r.Mount("/", categoryHandler.RegisterRoute())
+func NewServer(port string, handler http.Handler, l *logger.Logger) *Server {
 	return &Server{
 		server: &http.Server{
 			Addr:    ":" + port,
-			Handler: r,
+			Handler: handler,
 		},
+		logger: l,
 	}
 }
 
 func (s *Server) Start() error {
-	log.Printf("Server running on port: %v", s.server.Addr)
+	s.logger.Info("Server running on port: %v", s.server.Addr)
 	if err := s.server.ListenAndServe(); err != nil {
 		return fmt.Errorf("server failed: %w", err)
 	}

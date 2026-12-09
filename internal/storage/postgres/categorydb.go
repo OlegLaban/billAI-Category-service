@@ -36,7 +36,7 @@ func (c *CategoryDB) GetUserCategories(ctx context.Context, userID uuid.UUID) ([
 	var categories []models.Category
 	for rows.Next() {
 		var cat models.Category
-		err := rows.Scan(&cat.Id, &cat.UserID, &cat.Name, &cat.IsDefault)
+		err := rows.Scan(&cat.Id, &cat.UserID, &cat.Name)
 		if err != nil {
 			return nil, fmt.Errorf("scan failed: %w", err)
 		}
