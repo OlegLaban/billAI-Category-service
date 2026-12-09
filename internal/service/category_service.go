@@ -26,6 +26,9 @@ func NewCategoryService(cr CategoryRepository) *CategoryService {
 }
 
 func (cs *CategoryService) GetUserCategories(ctx context.Context, userID uuid.UUID) ([]models.Category, error) {
+	if userID == uuid.Nil {
+		fmt.Println("error")
+	}
 	categories, err := cs.CategoryRepo.GetUserCategories(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get all categories: %w", err)
