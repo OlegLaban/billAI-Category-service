@@ -55,8 +55,9 @@ func (b *RedisBroker) SubscribeUserCreated(ctx context.Context, handler func(con
 				continue
 			}
 			if err := handler(ctx, event.UserID); err != nil {
-				b.logger.Info("failed to handle user created event: %v", err)
+				b.logger.Error("failed to handle user created event: %v", err)
 			}
+			b.logger.Info("Recived message from user created event: ", event.UserID)
 		}
 	}
 }
