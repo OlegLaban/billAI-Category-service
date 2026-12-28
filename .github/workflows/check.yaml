@@ -6,7 +6,7 @@ on:
     branches: [develop, main]
 
 jobs:
-  Chec:
+  Check:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
@@ -16,7 +16,7 @@ jobs:
         with:
           go-version: '1.26.5'
       - name: Donwload dependencies
-        run: go mod donwload
+        run: go mod download
       - name: Go vet
         run: go vet ./...
       - name: Go test
